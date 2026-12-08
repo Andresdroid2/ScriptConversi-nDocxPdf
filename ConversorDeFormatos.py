@@ -1,41 +1,51 @@
+import os
 import platform
 import subprocess
-import os
-from tkinter import Tk,filedialog
+from tkinter import Tk, filedialog
 
 root = Tk()
 root.withdraw()
+carpetaOrigen = filedialog.askdirectory(title="Seleccione la carpeta a trabajar")
+root.destroy()
 
-carpetaOrigen=filedialog.askdirectory(title="Seleccione la carpeta a trabajar")
-carpetaPDF = os.path.join(carpetaOrigen,"PDF")
+if not carpetaOrigen:
+    raise SystemExit("No se seleccionó ninguna carpeta")
+
+carpetaPDF = os.path.join(carpetaOrigen, "PDF")
+os.makedirs(carpetaPDF, exist_ok=True)
 
 sistema = platform.system()
 
+
 def convertirLibreoffice(ruta_docx):
-    comando = [
-     "soffice","--headless","--convert-to","pdf","--outdir",carpetaPDF,ruta_docx
-    ]
-    subprocess.run(comando)
+    subprocess.run(
+        ["soffice", "--headless", "--convert-to", "pdf",
+         "--outdir", carpetaPDF, ruta_docx],
+        check=True,
+    )
 
-def convertirDocx2Pdf(ruta_docx,ruta_pdf):
+
+def convertirDocx2Pdf(ruta_docx, ruta_pdf):
     from docx2pdf import convert
-    convert(ruta_docx,ruta_pdf)
-os.makedirs(carpetaOrigen,exist_ok=True)
+    convert(ruta_docx, ruta_pdf)
 
+
+convertidos = 0
 for archivo in os.listdir(carpetaOrigen):
-    if archivo.endswith(".docx" ):
-        ruta_docx = os.path.join(carpetaOrigen,archivo)
-        ruta_pdf = os.path.join(carpetaPDF,archivo.replace(".docx",".pdf"))
-        if sistema == "Windows":
-            try:
-                convertirDocx2Pdf(ruta_docx,ruta_pdf)
-            except Exception as e:
-                print(f"Error en la conversión: {e}")        
-        else:
-            try:
-                convertirLibreoffice(ruta_docx)
-            except Exception as e:
-                            print(f"Error en la conversión: {e}")  
-print("Conversión terminada")
+    if not archivo.lower().endswith(".docx") or archivo.startswith("~$"):
+        continue
 
-        
+    ruta_docx = os.path.join(carpetaOrigen, archivo)
+    nombre = os.path.splitext(archivo)[0]
+    ruta_pdf = os.path.join(carpetaPDF, nombre + ".pdf")
+
+    try:
+        if sistema == "Windows":
+            convertirDocx2Pdf(ruta_docx, ruta_pdf)
+        else:
+            convertirLibreoffice(ruta_docx)
+        convertidos += 1
+    except Exception as e:
+        print(f"Error al convertir '{archivo}': {e}")
+
+print(f"Conversión terminada: {convertidos} archivo(s) convertido(s)")
